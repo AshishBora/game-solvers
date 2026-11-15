@@ -4,3 +4,5 @@
 __pycache__/
 *.pyc
 .DS_Store
+TODO.md
+todo_format_note.md
