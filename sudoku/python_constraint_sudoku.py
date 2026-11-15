@@ -1,3 +1,4 @@
+from enum import Enum
 from pathlib import Path
 import sys
 
@@ -6,8 +7,20 @@ if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
 from constraint import *
+from ortools.sat.python import cp_model
 
+from common.cpsat import create_int_grid_vars, solve_cp_model
 from common.grid import GridPuzzle, get_cell_id, print_banner
+
+
+class PuzzleVersion(Enum):
+    STANDARD = 1
+    KILLER = 2
+
+
+class SolverVersion(Enum):
+    V1 = 1
+    V2 = 2
 
 
 class SudokuPuzzle(GridPuzzle):
@@ -130,47 +143,88 @@ def get_killer_sudoku_puzzle():
     return puzzle
 
 
-def solve(puzzle, verbose=False):
+def get_puzzle_by_version(puzzle_version=PuzzleVersion.STANDARD):
+    if puzzle_version == PuzzleVersion.KILLER:
+        return get_killer_sudoku_puzzle()
+    return get_puzzle()
+
+
+def solve_cpsat(puzzle):
+    """Solve a 9x9 Sudoku or Killer Sudoku puzzle using OR-Tools CP-SAT."""
+    model = cp_model.CpModel()
+    cell_vars = create_int_grid_vars(model, 9, 1, 9)
+
+    # Given clues
+    for i in range(9):
+        for j in range(9):
+            if puzzle.A[i][j]:
+                model.add(cell_vars[get_cell_id(i, j)] == puzzle.A[i][j])
+
+    # Row uniqueness
+    for i in range(9):
+        model.add_all_different([cell_vars[get_cell_id(i, j)] for j in range(9)])
+
+    # Column uniqueness
+    for j in range(9):
+        model.add_all_different([cell_vars[get_cell_id(i, j)] for i in range(9)])
+
+    # 3x3 box uniqueness
+    for i in range(0, 9, 3):
+        for j in range(0, 9, 3):
+            model.add_all_different(
+                [cell_vars[get_cell_id(x, y)] for x in range(i, i + 3) for y in range(j, j + 3)]
+            )
+
+    # Cage sum constraints for Killer Sudoku
+    if isinstance(puzzle, KillerSudokuPuzzle):
+        for cage_sum, cage_cells in puzzle.cages:
+            model.add(sum(cell_vars[get_cell_id(i, j)] for i, j in cage_cells) == cage_sum)
+
+    return solve_cp_model(model, cell_vars)
+
+
+def solve(puzzle, solver_version=SolverVersion.V1, verbose=False):
     if verbose:
         puzzle.pretty_print()
         print("\nSolving...\n")
 
-    problem = Problem()
+    if solver_version == SolverVersion.V2:
+        solution = solve_cpsat(puzzle)
+    else:
+        problem = Problem()
 
-    # Add variables for each cell
-    for i in range(9):
+        # Add variables for each cell
+        for i in range(9):
+            for j in range(9):
+                problem.addVariable(get_cell_id(i, j), range(1, 10))
+
+        # Add constraints that the given numbers cannot change
+        for i in range(9):
+            for j in range(9):
+                if puzzle.A[i][j]:
+                    problem.addConstraint(lambda x, val=puzzle.A[i][j]: x == val, [get_cell_id(i, j)])
+
+        # Add row uniqueness constraints
+        for i in range(9):
+            problem.addConstraint(AllDifferentConstraint(), [get_cell_id(i, j) for j in range(9)])
+
+        # Add column uniqueness constraints
         for j in range(9):
-            problem.addVariable(get_cell_id(i, j), range(1, 10))
+            problem.addConstraint(AllDifferentConstraint(), [get_cell_id(i, j) for i in range(9)])
 
-    # Add constraints that the given numbers cannot change
-    for i in range(9):
-        for j in range(9):
-            if puzzle.A[i][j]:
-                problem.addConstraint(lambda x, val=puzzle.A[i][j]: x == val, [get_cell_id(i, j)])
+        # Add 3x3 box uniqueness constraints
+        for i in range(0, 9, 3):
+            for j in range(0, 9, 3):
+                box = [get_cell_id(x, y) for x in range(i, i+3) for y in range(j, j+3)]
+                problem.addConstraint(AllDifferentConstraint(), box)
 
-    # Add row uniqueness constraints
-    for i in range(9):
-        problem.addConstraint(AllDifferentConstraint(), [get_cell_id(i, j) for j in range(9)])
+        # Cage constraints for killer sudoku
+        if isinstance(puzzle, KillerSudokuPuzzle):
+            for cage_sum, cage_cells in puzzle.cages:
+                problem.addConstraint(ExactSumConstraint(cage_sum), [get_cell_id(i, j) for i, j in cage_cells])
 
-    # Add column uniqueness constraints
-    for j in range(9):
-        problem.addConstraint(AllDifferentConstraint(), [get_cell_id(i, j) for i in range(9)])
-
-    # Add 3x3 box uniqueness constraints
-    for i in range(0, 9, 3):
-        for j in range(0, 9, 3):
-            box = [get_cell_id(x, y) for x in range(i, i+3) for y in range(j, j+3)]
-            problem.addConstraint(AllDifferentConstraint(), box)
-
-
-    # Cage constraints for killer sudoku
-    if isinstance(puzzle, KillerSudokuPuzzle):
-        for cage_sum, cage_cells in puzzle.cages:
-            problem.addConstraint(ExactSumConstraint(cage_sum), [get_cell_id(i, j) for i, j in cage_cells])
-
-
-    # Solve the problem
-    solution = problem.getSolution()
+        # Solve the problem
+        solution = problem.getSolution()
 
     if verbose:
         if solution:
@@ -187,11 +241,11 @@ def solve(puzzle, verbose=False):
 def main():
     print_banner("Attempting simple sudoku puzzle")
     puzzle = get_puzzle()
-    solve(puzzle, verbose=True)
+    solve(puzzle, SolverVersion.V2, verbose=True)
 
     print_banner("Attempting killer sudoku puzzle")
     puzzle = get_killer_sudoku_puzzle()
-    solve(puzzle, verbose=True)
+    solve(puzzle, SolverVersion.V2, verbose=True)
 
 
 if __name__ == "__main__":

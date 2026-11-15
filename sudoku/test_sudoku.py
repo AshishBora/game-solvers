@@ -9,6 +9,7 @@ if _REPO_ROOT not in sys.path:
 from common.grid import get_cell_id
 from sudoku.python_constraint_sudoku import (
     KillerSudokuPuzzle,
+    SolverVersion,
     get_killer_sudoku_puzzle,
     get_puzzle,
     solve,
@@ -44,15 +45,29 @@ class TestSudokuSolver(unittest.TestCase):
                     cage_sum,
                 )
 
-    def test_standard_sudoku(self):
+    def test_standard_sudoku_v1(self):
         puzzle = get_puzzle()
-        solution = solve(puzzle)
+        solution = solve(puzzle, SolverVersion.V1)
         self._assert_valid_sudoku(puzzle, solution)
 
-    def test_killer_sudoku(self):
+    def test_standard_sudoku_v2_cpsat(self):
+        puzzle = get_puzzle()
+        v1_solution = solve(puzzle, SolverVersion.V1)
+        v2_solution = solve(puzzle, SolverVersion.V2)
+        self._assert_valid_sudoku(puzzle, v2_solution)
+        self.assertEqual(v2_solution, v1_solution)
+
+    def test_killer_sudoku_v1(self):
         puzzle = get_killer_sudoku_puzzle()
-        solution = solve(puzzle)
+        solution = solve(puzzle, SolverVersion.V1)
         self._assert_valid_sudoku(puzzle, solution)
+
+    def test_killer_sudoku_v2_cpsat(self):
+        puzzle = get_killer_sudoku_puzzle()
+        v1_solution = solve(puzzle, SolverVersion.V1)
+        v2_solution = solve(puzzle, SolverVersion.V2)
+        self._assert_valid_sudoku(puzzle, v2_solution)
+        self.assertEqual(v2_solution, v1_solution)
 
 
 if __name__ == "__main__":
