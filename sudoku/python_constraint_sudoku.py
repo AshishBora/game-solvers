@@ -170,8 +170,7 @@ def solve(puzzle, verbose=False):
 
 
     # Solve the problem
-    solutions = problem.getSolutions()
-    solution = solutions[0] if solutions else None
+    solution = problem.getSolution()
 
     if verbose:
         if solution:
