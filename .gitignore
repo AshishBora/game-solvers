@@ -6,3 +6,5 @@ __pycache__/
 .DS_Store
 TODO.md
 todo_format_note.md
+browser_evidence/
+final_step_*.png
