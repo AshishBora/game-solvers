@@ -7,8 +7,18 @@ Original file is located at
     https://colab.research.google.com/drive/1D2rtmSzka-6DFG06tm5ZRVrQGAH5hvMN
 """
 
+from pathlib import Path
+import sys
+
+_REPO_ROOT = str(Path(__file__).resolve().parent.parent)
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
+
 from constraint import *
 from ortools.sat.python import cp_model
+
+from common.cpsat import create_bool_grid_vars, solve_cp_model
+from common.grid import GridPuzzle, get_cell_id
 
 from enum import Enum
 
@@ -29,11 +39,7 @@ from functools import cache
 def white_text_on_black_background(value):
     return "\033[37;40m " + str(value) + " \033[0m"
 
-class AkariPuzzle(object):
-    def __init__(self, A):
-        self.A = A
-        self.n = len(A)
-
+class AkariPuzzle(GridPuzzle):
     def to_cell_str(self, value):
         if value in [0, 1, 2, 3, 4]:
             return white_text_on_black_background(value)
@@ -41,12 +47,6 @@ class AkariPuzzle(object):
             return white_text_on_black_background(" ")
         else:
             return " . "
-
-    def pretty_print(self):
-        for i in range(self.n):
-            for j in range(self.n):
-                print(self.to_cell_str(self.A[i][j]), end="")
-            print()
 
     @functools.lru_cache(maxsize=None)
     def get_visible_cells(self, i, j):
@@ -172,21 +172,12 @@ def illumination_ij(cell_ij_var, *visible_cells_vars):
     return sum(visible_cells_vars) > 0
 
 
-def get_cell_id(i, j):
-    return "{}-{}".format(i, j)
-
-
-
 def solve_cpsat(puzzle):
     """Solve an Akari puzzle using OR-Tools CP-SAT."""
     model = cp_model.CpModel()
-    cell_vars = {}
-
-    for i in range(puzzle.n):
-        for j in range(puzzle.n):
-            if puzzle.A[i][j] == 6:
-                cid = get_cell_id(i, j)
-                cell_vars[cid] = model.new_bool_var(cid)
+    cell_vars = create_bool_grid_vars(
+        model, puzzle.n, predicate=lambda i, j: puzzle.A[i][j] == 6
+    )
 
     # Illumination: each white cell or at least one visible cell has a bulb
     for i in range(puzzle.n):
@@ -206,11 +197,7 @@ def solve_cpsat(puzzle):
                 neighbor_vars = [cell_vars[get_cell_id(ni, nj)] for ni, nj in puzzle.get_neighbors(i, j)]
                 model.add(sum(neighbor_vars) == puzzle.A[i][j])
 
-    solver = cp_model.CpSolver()
-    status = solver.solve(model)
-    if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
-        return None
-    return {cid: int(solver.value(var)) for cid, var in cell_vars.items()}
+    return solve_cp_model(model, cell_vars)
 
 
 def solve(puzzle, solver_version):

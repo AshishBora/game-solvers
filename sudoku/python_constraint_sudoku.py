@@ -1,26 +1,26 @@
+from pathlib import Path
+import sys
+
+_REPO_ROOT = str(Path(__file__).resolve().parent.parent)
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
+
 from constraint import *
 
+from common.grid import GridPuzzle, get_cell_id, print_banner
 
-class SudokuPuzzle(object):
-    def __init__(self, A):
-        self.A = A
 
+class SudokuPuzzle(GridPuzzle):
     def to_cell_str(self, value):
-        if value:
-            return str(value)
-        else:
-            return "."
+        return str(value) if value else "."
 
-    def pretty_print(self):
-        for i in range(9):
-            for j in range(9):
-                print(self.to_cell_str(self.A[i][j]), end=" ")
-            print()
+    def pretty_print(self, sep=" "):
+        super().pretty_print(sep=sep)
 
 
 class KillerSudokuPuzzle(SudokuPuzzle):
     def __init__(self, A, cages):
-        self.A = A
+        super().__init__(A)
         self.cages = cages
 
     def get_cage_sum(self, i, j, debug):
@@ -130,14 +130,10 @@ def get_killer_sudoku_puzzle():
     return puzzle
 
 
-def get_cell_id(i, j):
-    return "{}-{}".format(i, j)
-
-
-
-def solve(puzzle):
-    puzzle.pretty_print()
-    print("\nSolving...\n")
+def solve(puzzle, verbose=False):
+    if verbose:
+        puzzle.pretty_print()
+        print("\nSolving...\n")
 
     problem = Problem()
 
@@ -175,32 +171,28 @@ def solve(puzzle):
 
     # Solve the problem
     solutions = problem.getSolutions()
+    solution = solutions[0] if solutions else None
 
-    # Print the solution
-    if solutions:
-        solution = solutions[0]
-        for i in range(9):
-            for j in range(9):
-                print(solution[get_cell_id(i, j)], end=" ")
-            print()
-    else:
-        print("No solution found.")
+    if verbose:
+        if solution:
+            for i in range(9):
+                for j in range(9):
+                    print(solution[get_cell_id(i, j)], end=" ")
+                print()
+        else:
+            print("No solution found.")
+
+    return solution
 
 
 def main():
-    print('\n\n')
-    print('='*80)
-    print('Attempting simple sudoku puzzle')
-    print('='*80)
+    print_banner("Attempting simple sudoku puzzle")
     puzzle = get_puzzle()
-    solve(puzzle)
+    solve(puzzle, verbose=True)
 
-    print('\n\n')
-    print('='*80)
-    print('Attempting killer sudoku puzzle')
-    print('='*80)
+    print_banner("Attempting killer sudoku puzzle")
     puzzle = get_killer_sudoku_puzzle()
-    solve(puzzle)
+    solve(puzzle, verbose=True)
 
 
 if __name__ == "__main__":

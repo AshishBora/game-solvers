@@ -1,6 +1,12 @@
+from pathlib import Path
+import sys
 import unittest
 
-from python_constraint_akari import (
+_REPO_ROOT = str(Path(__file__).resolve().parent.parent)
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
+
+from akari.python_constraint_akari import (
     PuzzleVersion,
     SolverVersion,
     get_puzzle,
