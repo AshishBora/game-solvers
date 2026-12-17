@@ -68,7 +68,9 @@ def record_puzzle_solve(url, ready_selector, play_fn, out_path, viewport=(1280, 
         page.locator(ready_selector).first.wait_for(state="visible", timeout=15000)
         dismiss_consent(page)
 
-        page.locator("#game").scroll_into_view_if_needed()
+        page.evaluate(
+            "() => document.querySelector('#game')?.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })"
+        )
         page.wait_for_timeout(400)
 
         play_fn(page)
@@ -80,6 +82,9 @@ def record_puzzle_solve(url, ready_selector, play_fn, out_path, viewport=(1280, 
         banner = page.locator(":text('Congratulations!')").first
         banner.wait_for(state="visible", timeout=15000)
         print("Banner:", banner.inner_text().strip())
+        page.evaluate(
+            "() => document.querySelector('#game')?.scrollIntoView({ block: 'end', inline: 'center', behavior: 'instant' })"
+        )
         page.wait_for_timeout(1500)
 
         video_path = Path(page.video.path())
