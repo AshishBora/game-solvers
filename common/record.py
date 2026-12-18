@@ -64,7 +64,7 @@ def record_puzzle_solve(url, ready_selector, play_fn, out_path, viewport=(1280, 
             record_video_size={"width": vw, "height": vh},
         )
         page = context.new_page()
-        page.goto(url, wait_until="load", timeout=30000)
+        page.goto(url, wait_until="domcontentloaded", timeout=30000)
         page.locator(ready_selector).first.wait_for(state="visible", timeout=15000)
         dismiss_consent(page)
 
