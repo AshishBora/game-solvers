@@ -43,6 +43,47 @@ def fill_pz_grid(page, n, moves, delay_ms=15):
             page.wait_for_timeout(delay_ms)
 
 
+def set_cell_states(page, width, height, wants, delay_ms=5, rounds=4):
+    """Click cells of a `width x height` `.pz-s-board-frame` board until `cellStatus` matches `wants`.
+
+    `wants` maps `(r, c)` to the desired `Game.currentState.cellStatus[r][c]` value. Each cell is
+    clicked once per round and re-checked, so it works regardless of the site's click cycle order.
+    """
+    frame_loc = page.locator(".pz-s-board-frame")
+    pending = dict(wants)
+    for _ in range(rounds):
+        if not pending:
+            break
+        for i, (r, c) in enumerate(pending):
+            if i % 20 == 0:
+                # Re-measure often: late-loading ads can shift the board and misdirect clicks.
+                frame_rect = frame_loc.bounding_box()
+                cell_w = frame_rect["width"] / width
+                cell_h = frame_rect["height"] / height
+            page.mouse.click(
+                frame_rect["x"] + (c + 0.5) * cell_w,
+                frame_rect["y"] + (r + 0.5) * cell_h,
+            )
+            if delay_ms > 0:
+                page.wait_for_timeout(delay_ms)
+        status = _read_cell_status(page)
+        pending = {rc: v for rc, v in pending.items() if status[rc[0]][rc[1]] != v}
+    return pending
+
+
+def _read_cell_status(page, attempts=4):
+    """Read `Game.currentState.cellStatus`, tolerating an ad-triggered page reload."""
+    for attempt in range(attempts):
+        try:
+            return page.evaluate("() => Game.currentState.cellStatus")
+        except Exception:
+            if attempt == attempts - 1:
+                raise
+            page.wait_for_load_state("domcontentloaded")
+            page.locator(".pz-s-board-frame").first.wait_for(state="visible", timeout=15000)
+            page.wait_for_timeout(500)
+
+
 def record_puzzle_solve(url, ready_selector, play_fn, out_path, viewport=(1280, 960)):
     """Open `url` in Playwright, run `play_fn(page)`, submit `#btnReady`, and save video."""
     out_path = Path(out_path)
