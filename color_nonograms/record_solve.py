@@ -22,10 +22,10 @@ from color_nonograms.scrape_puzzles import extract_puzzle_from_page
 from common.grid import get_cell_id
 from common.record import dismiss_consent
 
-DEFAULT_OUT = Path(__file__).resolve().parent / "recordings" / "color_nonogram_63898_25x25.mp4"
+DEFAULT_OUT = Path(__file__).resolve().parent / "recordings" / "color_nonogram_34745_45x45.mp4"
 
 
-def record_solve(puzzle_id=63898, out_path=DEFAULT_OUT, click_delay_ms=5, viewport=(1280, 960)):
+def record_solve(puzzle_id=34745, out_path=DEFAULT_OUT, click_delay_ms=0, viewport=(1600, 1440)):
     """Open nonograms.org/nonograms2/i/<puzzle_id>, solve it, and save an MP4 video."""
     url = f"https://www.nonograms.org/nonograms2/i/{puzzle_id}"
     out_path = Path(out_path)
@@ -50,6 +50,19 @@ def record_solve(puzzle_id=63898, out_path=DEFAULT_OUT, click_delay_ms=5, viewpo
         item = extract_puzzle_from_page(page, url)
         dismiss_consent(page)
 
+        # Zoom the page so the entire #nonogram_table + palette fit comfortably inside the viewport
+        zoom = page.evaluate(
+            """([vw, vh]) => {
+                const tbl = document.querySelector('#nonogram_table').getBoundingClientRect();
+                const pal = document.querySelector('.nonogram_color_table')?.getBoundingClientRect();
+                const needW = tbl.width + 60;
+                const needH = tbl.height + (pal ? pal.height : 0) + 100;
+                const z = Math.min(1.0, (vw - 40) / needW, (vh - 40) / needH);
+                document.body.style.zoom = String(z);
+                return z;
+            }""",
+            [vw, vh],
+        )
         page.evaluate(
             "() => document.querySelector('#nonogram_table')?.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })"
         )
@@ -62,47 +75,94 @@ def record_solve(puzzle_id=63898, out_path=DEFAULT_OUT, click_delay_ms=5, viewpo
         if sol is None:
             raise RuntimeError(f"No solution found for puzzle {puzzle_id}")
 
-        palette_boxes = page.evaluate(
-            """() => Array.from(document.querySelectorAll('.nonogram_color_table td')).map(td => {
-                const r = td.getBoundingClientRect();
-                return {
-                    bg: getComputedStyle(td).backgroundColor,
-                    cx: r.left + r.width / 2,
-                    cy: r.top + r.height / 2,
-                };
-            })"""
+        def _measure():
+            geom = page.evaluate(
+                """() => {
+                    const pal = Array.from(document.querySelectorAll('.nonogram_color_table td')).map(td => {
+                        const r = td.getBoundingClientRect();
+                        return {
+                            bg: getComputedStyle(td).backgroundColor,
+                            cx: r.left + r.width / 2,
+                            cy: r.top + r.height / 2,
+                        };
+                    });
+                    const rows = Array.from(document.querySelectorAll('#nonogram_table .nmtc tr'));
+                    const cells = rows.map(tr =>
+                        Array.from(tr.querySelectorAll('td')).map(td => {
+                            const r = td.getBoundingClientRect();
+                            return [r.left + r.width / 2, r.top + r.height / 2, getComputedStyle(td).backgroundColor];
+                        })
+                    );
+                    return {pal, cells};
+                }"""
+            )
+            return {pb["bg"]: (pb["cx"], pb["cy"]) for pb in geom["pal"]}, geom["cells"]
+
+        total_target = sum(
+            1
+            for r in range(puzzle.height)
+            for c in range(puzzle.width)
+            if sol[get_cell_id(r, c)] > 0
         )
-        bg_to_pos = {pb["bg"]: (pb["cx"], pb["cy"]) for pb in palette_boxes}
 
-        grid_rect = page.locator("#nonogram_table .nmtc").bounding_box()
-        cw = grid_rect["width"] / puzzle.width
-        ch = grid_rect["height"] / puzzle.height
-
-        total_filled = 0
-        for cid in range(1, puzzle.num_colors + 1):
-            rgb = puzzle.palette[str(cid)]
-            if rgb not in bg_to_pos:
-                raise RuntimeError(f"Color {rgb} not found in palette")
-            px, py = bg_to_pos[rgb]
-            page.mouse.click(px, py)
-            if click_delay_ms > 0:
-                page.wait_for_timeout(click_delay_ms)
-
+        for pass_idx in range(6):
+            bg_to_pos, cell_info = _measure()
+            missing_by_color = {cid: [] for cid in range(1, puzzle.num_colors + 1)}
             for r in range(puzzle.height):
                 for c in range(puzzle.width):
-                    if sol[get_cell_id(r, c)] == cid:
-                        cx = grid_rect["x"] + (c + 0.5) * cw
-                        cy = grid_rect["y"] + (r + 0.5) * ch
-                        page.mouse.click(cx, cy)
-                        total_filled += 1
-                        if click_delay_ms > 0:
-                            page.wait_for_timeout(click_delay_ms)
+                    cid = sol[get_cell_id(r, c)]
+                    if cid > 0:
+                        want_rgb = puzzle.palette[str(cid)]
+                        if cell_info[r][c][2] != want_rgb:
+                            missing_by_color[cid].append((r, c))
+            total_missing = sum(len(v) for v in missing_by_color.values())
+            print(f"Pass {pass_idx + 1}: {total_missing} cells to fill")
+            if total_missing == 0:
+                break
 
-        print(
-            f"Solved #{puzzle_id} ({puzzle.width}x{puzzle.height}, {puzzle.num_colors} colors) "
-            f"in {solve_ms:.2f} ms ({total_filled} cells)"
+            for cid, coords in missing_by_color.items():
+                if not coords:
+                    continue
+                # Re-measure before each color in case late-loading ads shifted the table
+                bg_to_pos, cell_info = _measure()
+                rgb = puzzle.palette[str(cid)]
+                if rgb not in bg_to_pos:
+                    raise RuntimeError(f"Color {rgb} not found in palette")
+                px, py = bg_to_pos[rgb]
+                page.mouse.click(px, py)
+                page.wait_for_timeout(40)
+                for r, c in coords:
+                    if cell_info[r][c][2] == rgb:
+                        continue
+                    cx, cy, _ = cell_info[r][c]
+                    page.mouse.click(cx, cy)
+                    if click_delay_ms > 0:
+                        page.wait_for_timeout(click_delay_ms)
+            page.wait_for_timeout(200)
+
+        page.wait_for_timeout(800)
+        # Verify exact match for every solved cell and check completion modal
+        _, final_cells = _measure()
+        matched = sum(
+            1
+            for r in range(puzzle.height)
+            for c in range(puzzle.width)
+            if sol[get_cell_id(r, c)] > 0
+            and final_cells[r][c][2] == puzzle.palette[str(sol[get_cell_id(r, c)])]
         )
-        page.wait_for_timeout(2000)
+        modal_text = page.evaluate(
+            """() => {
+                const m = document.querySelector('.ui-dialog, .nonogram_solved, #dialog_solved, .dialog, #nonogram_solved_dialog');
+                return m ? m.innerText.trim().slice(0, 120) : null;
+            }"""
+        )
+        print(
+            f"Solved #{puzzle_id} ({puzzle.width}x{puzzle.height}, {puzzle.num_colors} colors, zoom={zoom:.2f}) "
+            f"in {solve_ms:.2f} ms ({matched}/{total_target} exact cells, modal={modal_text!r})"
+        )
+        if matched != total_target:
+            raise RuntimeError(f"Only {matched}/{total_target} cells matched exact solved color!")
+        page.wait_for_timeout(2500)
 
         video_path = Path(page.video.path())
         context.close()
@@ -132,8 +192,8 @@ def record_solve(puzzle_id=63898, out_path=DEFAULT_OUT, click_delay_ms=5, viewpo
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Record Playwright solving a Color Nonogram.")
-    parser.add_argument("--id", type=int, default=63898, help="nonograms.org/nonograms2 puzzle ID")
+    parser.add_argument("--id", type=int, default=34745, help="nonograms.org/nonograms2 puzzle ID")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
-    parser.add_argument("--delay-ms", type=int, default=5)
+    parser.add_argument("--delay-ms", type=int, default=0)
     args = parser.parse_args()
     record_solve(puzzle_id=args.id, out_path=args.out, click_delay_ms=args.delay_ms)
