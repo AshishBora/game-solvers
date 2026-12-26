@@ -9,7 +9,7 @@ OR-Tools CP-SAT and constraint solvers, scrapers, timing benchmarks, and live Pl
 | Game | Folder | Source | Live Solve Recording |
 |---|---|---|---|
 | **Akari (Light Up)** | `akari/` | [puzzle-light-up.com](https://www.puzzle-light-up.com/) | [25×25 Hard (YouTube)](https://youtu.be/Qdh-Jw9yHCs) |
-| **Aquarium** | `aquarium/` | [puzzle-aquarium.com](https://www.puzzle-aquarium.com/) | _Pending upload_ |
+| **Aquarium** | `aquarium/` | [puzzle-aquarium.com](https://www.puzzle-aquarium.com/) | [30×30 Special Monthly (YouTube)](https://youtu.be/cNKDTuBXnGE) |
 | **Battleships** | `battleships/` | [puzzle-battleships.com](https://www.puzzle-battleships.com/) | [15×15 Hard (YouTube)](https://youtu.be/n81p0TBuT8U) |
 | **Binairo** | `binairo/` | [puzzle-binairo.com](https://www.puzzle-binairo.com/) | [20×20 Hard (YouTube)](https://youtu.be/gldEdM7V1qs) |
 | **Binairo+** | `binairo_plus/` | [puzzle-binairo.com](https://www.puzzle-binairo.com/binairo-plus-6x6-easy/) | [20×20 Hard (YouTube)](https://youtu.be/l9mt5fc4M8k) |
@@ -39,16 +39,16 @@ OR-Tools CP-SAT and constraint solvers, scrapers, timing benchmarks, and live Pl
 | **Shikaku** | `shikaku/` | [puzzle-shikaku.com](https://www.puzzle-shikaku.com/) | _Pending upload_ |
 | **Shingoki** | `shingoki/` | [puzzle-shingoki.com](https://www.puzzle-shingoki.com/) | [25×25 Hard (YouTube)](https://youtu.be/L0RShcoPNaI) |
 | **Skyscrapers** | `skyscrapers/` | [puzzle-skyscrapers.com](https://www.puzzle-skyscrapers.com/) | _Pending upload_ |
-| **Slant** | `slant/` | [puzzle-slant.com](https://www.puzzle-slant.com/) | _Pending upload_ |
+| **Slant** | `slant/` | [puzzle-slant.com](https://www.puzzle-slant.com/) | [50×50 Special Monthly (YouTube)](https://youtu.be/BbrFm5ltt80) |
 | **Slitherlink** | `slitherlink/` | [puzzle-loop.com](https://www.puzzle-loop.com/) | _Pending upload_ |
-| **Square Jam** | `square_jam/` | [puzzle-square-jam.com](https://www.puzzle-square-jam.com/) | _Pending upload_ |
-| **Star Battle** | `star_battle/` | [puzzle-star-battle.com](https://www.puzzle-star-battle.com/) | _Pending upload_ |
-| **Stitches** | `stitches/` | [puzzle-stitches.com](https://www.puzzle-stitches.com/) | _Pending upload_ |
-| **Sudoku** | `sudoku/` | [puzzle-sudoku.com](https://www.puzzle-sudoku.com/) | _Pending upload_ |
-| **Tapa** | `tapa/` | [puzzle-tapa.com](https://www.puzzle-tapa.com/) | _Pending upload_ |
-| **Tents** | `tents/` | [puzzle-tents.com](https://www.puzzle-tents.com/) | _Pending upload_ |
-| **Thermometers** | `thermometers/` | [puzzle-thermometers.com](https://www.puzzle-thermometers.com/) | _Pending upload_ |
-| **Yin-Yang** | `yinyang/` | [puzzle-yin-yang.com](https://www.puzzle-yin-yang.com/) | _Pending upload_ |
+| **Square Jam** | `square_jam/` | [puzzle-square-jam.com](https://www.puzzle-square-jam.com/) | [20×20 (YouTube)](https://youtu.be/yihCP7pe6rw) |
+| **Star Battle** | `star_battle/` | [puzzle-star-battle.com](https://www.puzzle-star-battle.com/) | [25×25 6★ Special Monthly (YouTube)](https://youtu.be/FN8Mr2KBNVg) |
+| **Stitches** | `stitches/` | [puzzle-stitches.com](https://www.puzzle-stitches.com/) | [15×15 3÷ Hard (YouTube)](https://youtu.be/BU0cEKavvN8) |
+| **Sudoku** | `sudoku/` | [puzzle-sudoku.com](https://www.puzzle-sudoku.com/) | [Evil (YouTube)](https://youtu.be/A8CNEJ8B9E4) |
+| **Tapa** | `tapa/` | [puzzle-tapa.com](https://www.puzzle-tapa.com/) | [20×20 Hard (YouTube)](https://youtu.be/JSFtxYf9cgU) |
+| **Tents** | `tents/` | [puzzle-tents.com](https://www.puzzle-tents.com/) | [30×30 Special Monthly (YouTube)](https://youtu.be/lpG3hI3IKK0) |
+| **Thermometers** | `thermometers/` | [puzzle-thermometers.com](https://www.puzzle-thermometers.com/) | [15×15 (YouTube)](https://youtu.be/T4rvhQpEwsI) |
+| **Yin-Yang** | `yinyang/` | [puzzle-yin-yang.com](https://www.puzzle-yin-yang.com/) | [20×20 Hard (YouTube)](https://youtu.be/oNY1_tEegPg) |
 
 ## Quick Start
 
